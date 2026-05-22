@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Post, postsService } from "@/services/posts";
+import { useToggleLike } from "@/hooks/use-toggle-like";
 
 interface Props {
   post: Post;
@@ -8,23 +9,18 @@ interface Props {
 }
 
 export function LikeButton({ post, inline = false }: Props) {
-  const [liked, setLiked] = useState(post.liked);
-  const [likes, setLikes] = useState(post.likes);
-  const [isPending, setIsPending] = useState(false);
+  const { mutate, isPending, variables } = useToggleLike(post.id);
+  const liked = isPending && variables !== undefined ? variables : post.liked;
+  const likes =
+    isPending && variables !== undefined
+      ? variables
+        ? post.likes + 1
+        : post.likes - 1
+      : post.likes;
 
-  async function toggle() {
+  function toggle() {
     if (isPending) return;
-    const newLiked = !liked;
-    setIsPending(true);
-    try {
-      await postsService.toggleLike(post.id, newLiked);
-      setLiked(newLiked);
-      setLikes((l) => (newLiked ? l + 1 : l - 1));
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
-    } finally {
-      setIsPending(false);
-    }
+    mutate(!liked);
   }
 
   if (inline) {
